@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import '../models/category.dart';
 import '../services/firestore_service.dart';
 
