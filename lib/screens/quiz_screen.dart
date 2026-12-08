@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../models/score_record.dart';
+import '../providers/auth_provider.dart';
+import '../providers/quiz_provider.dart';
+import '../providers/score_provider.dart';
+import 'result_screen.dart';
+
+class QuizScreen extends StatefulWidget {
+  const QuizScreen({super.key});
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  bool _saving = false;
+
+  Future<bool> _konfirmasiKeluar() async {
+    final hasil = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari kuis?'),
+        content: const Text('Progres kuis ini tidak akan disimpan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Lanjut main'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    return hasil ?? false;
+  }
+
+  Future<void> _selesai() async {
+    final quiz = context.read<QuizProvider>();
+    final auth = context.read<AuthProvider>();
+    final scores = context.read<ScoreProvider>();
+    setState(() => _saving = true);
+
+    final record = ScoreRecord(
+      id: '',
+      uid: auth.user!.uid,
+      namaPemain: auth.displayName,
+      categoryId: quiz.category!.id,
+      skor: quiz.score,
+      jumlahBenar: quiz.correct,
+      totalSoal: quiz.total,
+      createdAt: DateTime.now(),
+    );
+    final err = await scores.add(record);
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => ResultScreen(saveError: err)),
+    );
+  }
+
+  Color? _warna(QuizProvider quiz, int i) {
+    if (!quiz.answered) return null;
+    if (i == quiz.current.indexJawaban) return Colors.green.shade100;
+    if (i == quiz.selected) return Colors.red.shade100;
+    return null;
+  }
+
+  Widget? _ikon(QuizProvider quiz, int i) {
+    if (!quiz.answered) return null;
+    if (i == quiz.current.indexJawaban) {
+      return const Icon(Icons.check_circle, color: Colors.green);
+    }
+    if (i == quiz.selected) return const Icon(Icons.cancel, color: Colors.red);
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final quiz = context.watch<QuizProvider>();
+    final q = quiz.current;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final keluar = await _konfirmasiKeluar();
+        if (keluar && context.mounted) Navigator.pop(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('Soal ${quiz.currentIndex + 1} dari ${quiz.total}'),
+        ),
+        body: Column(
+          children: [
+            LinearProgressIndicator(
+              value: (quiz.currentIndex + 1) / quiz.total,
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(q.pertanyaan,
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 16),
+                  for (var i = 0; i < q.opsi.length; i++)
+                    Card(
+                      color: _warna(quiz, i),
+                      child: ListTile(
+                        leading:
+                            CircleAvatar(child: Text(String.fromCharCode(65 + i))),
+                        title: Text(q.opsi[i]),
+                        trailing: _ikon(quiz, i),
+                        onTap: () => context.read<QuizProvider>().answer(i),
+                      ),
+                    ),
+                  if (quiz.answered) ...[
+                    const SizedBox(height: 8),
+                    Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quiz.selected == q.indexJawaban
+                                  ? 'Benar!'
+                                  : 'Kurang tepat',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(q.pembahasan),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: (!quiz.answered || _saving)
+                        ? null
+                        : (quiz.isLast
+                            ? _selesai
+                            : () => context.read<QuizProvider>().next()),
+                    child: _saving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(quiz.isLast ? 'Lihat Hasil' : 'Soal Berikutnya'),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
