@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/category.dart';
 import '../models/question.dart';
+import '../models/score_record.dart';
 
 String pesanFirestore(Object e) {
   if (e is FirebaseException) {
@@ -65,11 +66,25 @@ class FirestoreService {
       return list;
     });
   }
-
+  
   Future<void> addQuestion(Question q) => _qs.add(q.toMap());
-
+  
   Future<void> updateQuestion(Question q) =>
       _qs.doc(q.id).update(q.toMap());
 
   Future<void> deleteQuestion(String id) => _qs.doc(id).delete();
+
+  // ---------- Skor ----------
+  CollectionReference<Map<String, dynamic>> get _scores =>
+      _db.collection('scores');
+
+  Stream<List<ScoreRecord>> scoresStream(String categoryId) {
+    return _scores
+        .where('categoryId', isEqualTo: categoryId)
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((d) => ScoreRecord.fromMap(d.data(), d.id)).toList());
+  }
+
+  Future<void> addScore(ScoreRecord s) => _scores.add(s.toMap());
 }
