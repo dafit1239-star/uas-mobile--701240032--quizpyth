@@ -7,6 +7,9 @@ import '../providers/question_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/state_views.dart';
 import 'question_form_screen.dart';
+import '../providers/quiz_provider.dart';
+import 'leaderboard_screen.dart';
+import 'quiz_screen.dart';
 
 class QuestionListScreen extends StatefulWidget {
   final Category category;
@@ -34,6 +37,24 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
         builder: (_) =>
             QuestionFormScreen(category: widget.category, question: q),
       ),
+    );
+  }
+
+    void _mulaiKuis() {
+    final qp = context.read<QuestionProvider>();
+    if (qp.items.length < QuizProvider.minSoal) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+              'Minimal ${QuizProvider.minSoal} soal untuk memulai kuis.'),
+        ),
+      );
+      return;
+    }
+    context.read<QuizProvider>().start(widget.category, qp.items);
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const QuizScreen()),
     );
   }
 
@@ -103,14 +124,41 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.category.nama)),
+        return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.category.nama),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.leaderboard),
+            tooltip: 'Peringkat',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => LeaderboardScreen(category: widget.category),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: body,
       floatingActionButton: FloatingActionButton(
         tooltip: 'Tambah soal',
         onPressed: () => _bukaForm(),
         child: const Icon(Icons.add),
       ),
+      bottomNavigationBar:
+          (!qp.isLoading && qp.errorMessage == null && qp.items.isNotEmpty)
+              ? SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: FilledButton.icon(
+                      onPressed: _mulaiKuis,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Mulai Kuis'),
+                    ),
+                  ),
+                )
+              : null,
     );
   }
 }

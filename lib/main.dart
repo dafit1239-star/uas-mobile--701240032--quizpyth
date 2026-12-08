@@ -7,7 +7,8 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'providers/category_provider.dart';
 import 'providers/question_provider.dart';
-
+import 'providers/quiz_provider.dart';
+import 'providers/score_provider.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -19,6 +20,8 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CategoryProvider()),
         ChangeNotifierProvider(create: (_) => QuestionProvider()),
+        ChangeNotifierProvider(create: (_) => QuizProvider()),
+        ChangeNotifierProvider(create: (_) => ScoreProvider()),
       ],
       child: const QuizPythApp(),
     ),
