@@ -25,6 +25,16 @@ class FirestoreService {
   CollectionReference<Map<String, dynamic>> get _qs =>
       _db.collection('questions');
 
+  /// Simpan banyak soal sekaligus (batch maksimal 500 operasi, dipakai 400).
+  Future<void> addQuestions(List<Question> list) async {
+    for (var i = 0; i < list.length; i += 400) {
+      final batch = _db.batch();
+      for (final q in list.skip(i).take(400)) {
+        batch.set(_qs.doc(), q.toMap());
+      }
+      await batch.commit();
+    }
+  }
   // ---------- Kategori ----------
   Stream<List<Category>> categoriesStream() {
     return _cats.snapshots().map((snap) {

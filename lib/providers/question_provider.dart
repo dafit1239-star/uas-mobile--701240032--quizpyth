@@ -41,7 +41,8 @@ class QuestionProvider extends ChangeNotifier {
   Future<String?> add(Question q) => _run(() => _service.addQuestion(q));
   Future<String?> update(Question q) => _run(() => _service.updateQuestion(q));
   Future<String?> delete(String id) => _run(() => _service.deleteQuestion(id));
-
+  Future<String?> addMany(List<Question> q) => _run(() => _service.addQuestions(q));
+  
   Future<String?> _run(Future<void> Function() action) async {
     try {
       await action();
