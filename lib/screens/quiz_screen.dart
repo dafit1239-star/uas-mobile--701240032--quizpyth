@@ -6,6 +6,7 @@ import '../providers/quiz_provider.dart';
 import '../providers/score_provider.dart';
 import 'result_screen.dart';
 import '../theme/app_theme.dart';
+import '../widgets/question_image.dart';
 
 
 class QuizScreen extends StatefulWidget {
@@ -109,6 +110,10 @@ class _QuizScreenState extends State<QuizScreen> {
                 children: [
                   Text(q.pertanyaan,
                       style: Theme.of(context).textTheme.titleLarge),
+                  if (q.gambarBase64 != null && q.gambarBase64!.isNotEmpty) ...[
+                    QuestionImage(base64: q.gambarBase64!),
+                    const SizedBox(height: 16),
+                  ],
                   const SizedBox(height: 16),
                   for (var i = 0; i < q.opsi.length; i++)
                     Card(

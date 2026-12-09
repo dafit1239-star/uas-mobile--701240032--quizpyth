@@ -4,6 +4,7 @@ class Question {
   final String id;
   final String categoryId;
   final String pertanyaan;
+  final String? gambarBase64;
   final List<String> opsi;
   final int indexJawaban;
   final String pembahasan;
@@ -14,6 +15,7 @@ class Question {
     required this.id,
     required this.categoryId,
     required this.pertanyaan,
+    this.gambarBase64,
     required this.opsi,
     required this.indexJawaban,
     required this.pembahasan,
@@ -27,6 +29,7 @@ class Question {
       id: id,
       categoryId: map['categoryId'] ?? '',
       pertanyaan: map['pertanyaan'] ?? '',
+      gambarBase64: map['gambarBase64'] as String?,
       opsi: List<String>.from(map['opsi'] ?? []),
       indexJawaban: map['indexJawaban'] ?? 0,
       pembahasan: map['pembahasan'] ?? '',
@@ -38,6 +41,7 @@ class Question {
   Map<String, dynamic> toMap() => {
         'categoryId': categoryId,
         'pertanyaan': pertanyaan,
+        'gambarBase64': gambarBase64,
         'opsi': opsi,
         'indexJawaban': indexJawaban,
         'pembahasan': pembahasan,

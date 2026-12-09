@@ -4,6 +4,9 @@ import '../models/category.dart';
 import '../models/question.dart';
 import '../providers/auth_provider.dart';
 import '../providers/question_provider.dart';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
+import '../widgets/question_image.dart';
 
 class QuestionFormScreen extends StatefulWidget {
   final Category category;
@@ -17,6 +20,8 @@ class QuestionFormScreen extends StatefulWidget {
 
 class _QuestionFormScreenState extends State<QuestionFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final ImagePicker _picker = ImagePicker();
+  String? _gambar;
   late final TextEditingController _pertanyaanC;
   late final TextEditingController _pembahasanC;
   late final List<TextEditingController> _opsiC;
@@ -36,6 +41,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
           text: (q != null && i < q.opsi.length) ? q.opsi[i] : ''),
     );
     _jawaban = q?.indexJawaban ?? 0;
+    _gambar = q?.gambarBase64;
   }
 
   @override
@@ -60,6 +66,30 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     return null;
   }
 
+  Future<void> _pilihGambar() async {
+    try {
+      final file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 60,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      if (bytes.length > 400 * 1024) {
+        setState(() => _error = 'Gambar terlalu besar (maks 400 KB). Pilih gambar lain.');
+        return;
+      }
+      setState(() {
+        _gambar = base64Encode(bytes);
+        _error = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Gagal memuat gambar.');
+    }
+  }
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -72,6 +102,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     final q = Question(
       id: old?.id ?? '',
       categoryId: widget.category.id,
+      gambarBase64: _gambar,
       pertanyaan: _pertanyaanC.text.trim(),
       opsi: _opsiC.map((c) => c.text.trim()).toList(),
       indexJawaban: _jawaban,
@@ -116,6 +147,26 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                 validator: (v) => (v == null || v.trim().length < 10)
                     ? 'Pertanyaan minimal 10 karakter'
                     : null,
+              ),
+                            if (_gambar != null) ...[
+                QuestionImage(base64: _gambar!, maxHeight: 200),
+                const SizedBox(height: 8),
+              ],
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _pilihGambar,
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(_gambar == null ? 'Tambah gambar' : 'Ganti gambar'),
+                  ),
+                  if (_gambar != null)
+                    TextButton.icon(
+                      onPressed: _saving ? null : () => setState(() => _gambar = null),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Hapus gambar'),
+                    ),
+                ],
               ),
               const SizedBox(height: 16),
               for (var i = 0; i < 4; i++) ...[
