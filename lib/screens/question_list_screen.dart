@@ -10,6 +10,7 @@ import 'question_form_screen.dart';
 import '../providers/quiz_provider.dart';
 import 'leaderboard_screen.dart';
 import 'quiz_screen.dart';
+import 'import_questions_screen.dart';
 
 class QuestionListScreen extends StatefulWidget {
   final Category category;
@@ -128,6 +129,16 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
       appBar: AppBar(
         title: Text(widget.category.nama),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.playlist_add),
+            tooltip: 'Impor soal massal',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ImportQuestionsScreen(category: widget.category),
+              ),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.leaderboard),
             tooltip: 'Peringkat',
