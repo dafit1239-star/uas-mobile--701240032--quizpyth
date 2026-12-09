@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/quiz_provider.dart';
 import 'leaderboard_screen.dart';
 import 'quiz_screen.dart';
+import '../theme/app_theme.dart';
 
 class ResultScreen extends StatelessWidget {
   final String? saveError;
@@ -31,11 +32,23 @@ class ResultScreen extends StatelessWidget {
               Text(quiz.category?.nama ?? '',
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 16),
-              Text('$skor',
-                  style: Theme.of(context)
-                      .textTheme
-                      .displayLarge
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Container(
+                width: 150,
+                height: 150,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.kuning,
+                  border: Border.all(color: AppColors.biru, width: 6),
+                ),
+                child: Text(
+                  '$skor',
+                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.tinta,
+                      ),
+                ),
+              ),
               Text('${quiz.correct} dari ${quiz.total} soal benar'),
               const SizedBox(height: 8),
               Text(pesan, style: Theme.of(context).textTheme.titleLarge),

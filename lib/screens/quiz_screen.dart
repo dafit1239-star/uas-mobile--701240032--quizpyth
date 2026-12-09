@@ -5,6 +5,8 @@ import '../providers/auth_provider.dart';
 import '../providers/quiz_provider.dart';
 import '../providers/score_provider.dart';
 import 'result_screen.dart';
+import '../theme/app_theme.dart';
+
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -97,6 +99,9 @@ class _QuizScreenState extends State<QuizScreen> {
           children: [
             LinearProgressIndicator(
               value: (quiz.currentIndex + 1) / quiz.total,
+              minHeight: 8, 
+              color: AppColors.kuning, 
+              backgroundColor: const Color(0xFFD7E6FF),
             ),
             Expanded(
               child: ListView(

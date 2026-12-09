@@ -5,6 +5,7 @@ import '../models/score_record.dart';
 import '../providers/auth_provider.dart';
 import '../providers/score_provider.dart';
 import '../widgets/state_views.dart';
+import '../theme/app_theme.dart';
 
 String _tanggal(DateTime d) {
   String dua(int n) => n.toString().padLeft(2, '0');
@@ -62,6 +63,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         appBar: AppBar(
           title: Text('Peringkat: ${widget.category.nama}'),
           bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: AppColors.kuning,
             tabs: [Tab(text: 'Peringkat'), Tab(text: 'Riwayat Saya')],
           ),
         ),

@@ -9,6 +9,8 @@ import 'providers/category_provider.dart';
 import 'providers/question_provider.dart';
 import 'providers/quiz_provider.dart';
 import 'providers/score_provider.dart';
+import 'theme/app_theme.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -36,7 +38,7 @@ class QuizPythApp extends StatelessWidget {
     return MaterialApp(
       title: 'QuizPyth',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+      theme: buildAppTheme(),
       home: const AuthGate(),
     );
   }

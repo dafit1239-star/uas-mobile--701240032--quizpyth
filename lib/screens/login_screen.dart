@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'register_screen.dart';
+import '../theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -34,79 +35,124 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.kuning,
+              Color(0xFFFFE08A),
+              Color(0xFF5AA2F5),
+              AppColors.biru,
+            ],
+            stops: [0.0, 0.4, 0.6, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(Icons.quiz, size: 72),
-                  const SizedBox(height: 8),
-                  Text('QuizPyth',
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _emailC,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
+                  ClipOval(
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 110,
+                      height: 110,
+                      fit: BoxFit.cover,
                     ),
-                    validator: (v) {
-                      final s = v?.trim() ?? '';
-                      if (s.isEmpty) return 'Email wajib diisi';
-                      if (!s.contains('@') || !s.contains('.')) {
-                        return 'Format email tidak valid';
-                      }
-                      return null;
-                    },
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passC,
-                    obscureText: _hide,
-                    decoration: InputDecoration(
-                      labelText: 'Kata sandi',
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                            _hide ? Icons.visibility : Icons.visibility_off),
-                        onPressed: () => setState(() => _hide = !_hide),
+                  const SizedBox(height: 12),
+                  Text(
+                    'QuizPyth',
+                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.tinta,
+                        ),
+                  ),
+                  const Text(
+                    'Asah otakmu, kuasai soalnya!',
+                    style: TextStyle(
+                        color: AppColors.tinta, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          children: [
+                            TextFormField(
+                              controller: _emailC,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email',
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (v) {
+                                final s = v?.trim() ?? '';
+                                if (s.isEmpty) return 'Email wajib diisi';
+                                if (!s.contains('@') || !s.contains('.')) {
+                                  return 'Format email tidak valid';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _passC,
+                              obscureText: _hide,
+                              decoration: InputDecoration(
+                                labelText: 'Kata sandi',
+                                border: const OutlineInputBorder(),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_hide
+                                      ? Icons.visibility
+                                      : Icons.visibility_off),
+                                  onPressed: () =>
+                                      setState(() => _hide = !_hide),
+                                ),
+                              ),
+                              validator: (v) => (v == null || v.length < 6)
+                                  ? 'Minimal 6 karakter'
+                                  : null,
+                            ),
+                            if (auth.errorMessage != null) ...[
+                              const SizedBox(height: 12),
+                              Text(auth.errorMessage!,
+                                  style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.error)),
+                            ],
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                onPressed: auth.isLoading ? null : _submit,
+                                child: auth.isLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      )
+                                    : const Text('Masuk'),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen()),
+                              ),
+                              child: const Text('Belum punya akun? Daftar'),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Minimal 6 karakter'
-                        : null,
-                  ),
-                  if (auth.errorMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Text(auth.errorMessage!,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
-                  ],
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: auth.isLoading ? null : _submit,
-                      child: auth.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Masuk'),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const RegisterScreen()),
-                    ),
-                    child: const Text('Belum punya akun? Daftar'),
                   ),
                 ],
               ),
