@@ -4,8 +4,9 @@ import '../models/category.dart';
 import '../models/score_record.dart';
 import '../providers/auth_provider.dart';
 import '../providers/score_provider.dart';
-import '../widgets/state_views.dart';
 import '../theme/app_theme.dart';
+import '../widgets/score_chart.dart';
+import '../widgets/state_views.dart';
 
 String _tanggal(DateTime d) {
   String dua(int n) => n.toString().padLeft(2, '0');
@@ -33,8 +34,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     ScoreProvider sp,
     List<ScoreRecord> data,
     String pesanKosong,
-    Widget Function(ScoreRecord, int) item,
-  ) {
+    Widget Function(ScoreRecord, int) item, {
+    Widget? header,
+  }) {
     if (sp.isLoading) return const LoadingView();
     if (sp.errorMessage != null) {
       return ErrorView(
@@ -45,10 +47,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     if (data.isEmpty) {
       return EmptyView(icon: Icons.emoji_events_outlined, message: pesanKosong);
     }
+    final offset = header == null ? 0 : 1;
     return ListView.builder(
       padding: const EdgeInsets.all(12),
-      itemCount: data.length,
-      itemBuilder: (_, i) => item(data[i], i),
+      itemCount: data.length + offset,
+      itemBuilder: (_, i) {
+        if (header != null && i == 0) return header;
+        return item(data[i - offset], i - offset);
+      },
     );
   }
 
@@ -56,6 +62,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final sp = context.watch<ScoreProvider>();
     final uid = context.watch<AuthProvider>().user?.uid ?? '';
+    final riwayat = sp.historyOf(uid); // terbaru dulu
+    final untukGrafik =
+        riwayat.take(10).toList().reversed.map((s) => s.skor).toList();
 
     return DefaultTabController(
       length: 2,
@@ -90,7 +99,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
             _daftar(
               sp,
-              sp.historyOf(uid),
+              riwayat,
               'Anda belum pernah memainkan kategori ini.',
               (s, i) => Card(
                 child: ListTile(
@@ -100,6 +109,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       '${s.jumlahBenar}/${s.totalSoal} benar · ${_tanggal(s.createdAt)}'),
                 ),
               ),
+              header: ScoreBarChart(scores: untukGrafik),
             ),
           ],
         ),
