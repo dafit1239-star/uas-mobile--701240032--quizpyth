@@ -4,13 +4,13 @@ import '../models/category.dart';
 import '../models/question.dart';
 import '../providers/auth_provider.dart';
 import '../providers/question_provider.dart';
+import '../providers/quiz_provider.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/state_views.dart';
-import 'question_form_screen.dart';
-import '../providers/quiz_provider.dart';
-import 'leaderboard_screen.dart';
-import 'quiz_screen.dart';
 import 'import_questions_screen.dart';
+import 'leaderboard_screen.dart';
+import 'question_form_screen.dart';
+import 'quiz_screen.dart';
 
 class QuestionListScreen extends StatefulWidget {
   final Category category;
@@ -21,6 +21,9 @@ class QuestionListScreen extends StatefulWidget {
 }
 
 class _QuestionListScreenState extends State<QuestionListScreen> {
+  final _searchC = TextEditingController();
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +34,12 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _searchC.dispose();
+    super.dispose();
+  }
+
   void _bukaForm([Question? q]) {
     Navigator.push(
       context,
@@ -38,24 +47,6 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
         builder: (_) =>
             QuestionFormScreen(category: widget.category, question: q),
       ),
-    );
-  }
-
-    void _mulaiKuis() {
-    final qp = context.read<QuestionProvider>();
-    if (qp.items.length < QuizProvider.minSoal) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              'Minimal ${QuizProvider.minSoal} soal untuk memulai kuis.'),
-        ),
-      );
-      return;
-    }
-    context.read<QuizProvider>().start(widget.category, qp.items);
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const QuizScreen()),
     );
   }
 
@@ -73,59 +64,182 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
     );
   }
 
+  Future<int?> _pilihJumlah(int total) {
+    final opsi = <int>[
+      for (final n in [5, 10, 20])
+        if (n < total) n,
+    ];
+    return showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Pilih jumlah soal',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final n in opsi)
+              ListTile(
+                leading: const Icon(Icons.bolt),
+                title: Text('$n soal acak'),
+                subtitle: const Text('Latihan singkat'),
+                onTap: () => Navigator.pop(ctx, n),
+              ),
+            ListTile(
+              leading: const Icon(Icons.all_inclusive),
+              title: Text('Semua soal ($total)'),
+              onTap: () => Navigator.pop(ctx, total),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _mulaiKuis() async {
+    final qp = context.read<QuestionProvider>();
+    final total = qp.items.length;
+    if (total < QuizProvider.minSoal) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content:
+              Text('Minimal ${QuizProvider.minSoal} soal untuk memulai kuis.'),
+        ),
+      );
+      return;
+    }
+    final pilihan = await _pilihJumlah(total);
+    if (pilihan == null || !mounted) return;
+    context.read<QuizProvider>().start(
+          widget.category,
+          qp.items,
+          jumlah: pilihan >= total ? null : pilihan,
+        );
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const QuizScreen()),
+    );
+  }
+
+  Widget _kotakCari() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: TextField(
+        controller: _searchC,
+        onChanged: (v) => setState(() => _query = v.trim()),
+        decoration: InputDecoration(
+          hintText: 'Cari soal...',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.clear),
+                  tooltip: 'Hapus pencarian',
+                  onPressed: () {
+                    _searchC.clear();
+                    setState(() => _query = '');
+                  },
+                ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final qp = context.watch<QuestionProvider>();
     final uid = context.watch<AuthProvider>().user?.uid;
     final pemilikKategori = widget.category.createdBy == uid;
 
+    final q = _query.toLowerCase();
+    final hasil = qp.items
+        .where((s) =>
+            s.pertanyaan.toLowerCase().contains(q) ||
+            s.opsi.any((o) => o.toLowerCase().contains(q)))
+        .toList();
+
+    Future<void> muatUlang() => context.read<QuestionProvider>().refresh();
+
     Widget body;
     if (qp.isLoading) {
       body = const LoadingView();
     } else if (qp.errorMessage != null) {
-      body = ErrorView(
-        message: qp.errorMessage!,
-        onRetry: () => context.read<QuestionProvider>().retry(),
+      body = PullToRefresh(
+        onRefresh: muatUlang,
+        child: ErrorView(
+          message: qp.errorMessage!,
+          onRetry: () => context.read<QuestionProvider>().retry(),
+        ),
       );
     } else if (qp.items.isEmpty) {
-      body = const EmptyView(
-        icon: Icons.help_outline,
-        message: 'Belum ada soal di kategori ini.\nKetuk tombol + untuk menambah.',
+      body = PullToRefresh(
+        onRefresh: muatUlang,
+        child: const EmptyView(
+          icon: Icons.help_outline,
+          message:
+              'Belum ada soal di kategori ini.\nKetuk tombol + untuk menambah.',
+        ),
       );
     } else {
-      body = ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: qp.items.length,
-        itemBuilder: (_, i) {
-          final q = qp.items[i];
-          final boleh = q.createdBy == uid || pemilikKategori;
-          final huruf = String.fromCharCode(65 + q.indexJawaban);
-          return Card(
-            child: ListTile(
-              leading: CircleAvatar(child: Text('${i + 1}')),
-              title: Text(q.pertanyaan,
-                  maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text('Jawaban: $huruf. ${q.opsi[q.indexJawaban]}'),
-              trailing: boleh
-                  ? PopupMenuButton<String>(
-                      onSelected: (v) =>
-                          v == 'ubah' ? _bukaForm(q) : _hapus(q),
-                      itemBuilder: (_) => [
-                        if (q.createdBy == uid)
-                          const PopupMenuItem(
-                              value: 'ubah', child: Text('Ubah')),
-                        const PopupMenuItem(
-                            value: 'hapus', child: Text('Hapus')),
-                      ],
-                    )
-                  : null,
-            ),
-          );
-        },
+      body = Column(
+        children: [
+          _kotakCari(),
+          Expanded(
+            child: hasil.isEmpty
+                ? PullToRefresh(
+                    onRefresh: muatUlang,
+                    child: EmptyView(
+                      icon: Icons.search_off,
+                      message: 'Tidak ada soal untuk "$_query".',
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: muatUlang,
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(12),
+                      itemCount: hasil.length,
+                      itemBuilder: (_, i) {
+                        final s = hasil[i];
+                        final nomor = qp.items.indexOf(s) + 1;
+                        final boleh = s.createdBy == uid || pemilikKategori;
+                        final huruf = String.fromCharCode(65 + s.indexJawaban);
+                        return Card(
+                          child: ListTile(
+                            leading: CircleAvatar(child: Text('$nomor')),
+                            title: Text(s.pertanyaan,
+                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle:
+                                Text('Jawaban: $huruf. ${s.opsi[s.indexJawaban]}'),
+                            trailing: boleh
+                                ? PopupMenuButton<String>(
+                                    onSelected: (v) =>
+                                        v == 'ubah' ? _bukaForm(s) : _hapus(s),
+                                    itemBuilder: (_) => [
+                                      if (s.createdBy == uid)
+                                        const PopupMenuItem(
+                                            value: 'ubah', child: Text('Ubah')),
+                                      const PopupMenuItem(
+                                          value: 'hapus', child: Text('Hapus')),
+                                    ],
+                                  )
+                                : null,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
       );
     }
 
-        return Scaffold(
+    return Scaffold(
       appBar: AppBar(
         title: Text(widget.category.nama),
         actions: [
