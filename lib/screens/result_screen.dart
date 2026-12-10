@@ -1,18 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/quiz_provider.dart';
+import '../theme/app_theme.dart';
 import 'leaderboard_screen.dart';
 import 'quiz_screen.dart';
-import '../theme/app_theme.dart';
+
+class _Lencana {
+  final IconData icon;
+  final String label;
+  const _Lencana(this.icon, this.label);
+}
 
 class ResultScreen extends StatelessWidget {
   final String? saveError;
   const ResultScreen({super.key, this.saveError});
 
+  List<_Lencana> _lencana(QuizProvider quiz) {
+    final skor = quiz.score;
+    return [
+      if (skor == 100) const _Lencana(Icons.emoji_events, 'Sempurna'),
+      if (skor >= 80 && skor < 100)
+        const _Lencana(Icons.workspace_premium, 'Ahli'),
+      if (quiz.bestStreak >= 5)
+        _Lencana(Icons.local_fire_department, 'Beruntun ${quiz.bestStreak}x'),
+      if (quiz.total >= 5 && quiz.timeouts == 0)
+        const _Lencana(Icons.bolt, 'Tanpa Telat'),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final quiz = context.watch<QuizProvider>();
     final skor = quiz.score;
+    final lencana = _lencana(quiz);
     final pesan = skor >= 80
         ? 'Luar biasa!'
         : skor >= 50
@@ -49,9 +69,54 @@ class ResultScreen extends StatelessWidget {
                       ),
                 ),
               ),
+              const SizedBox(height: 12),
               Text('${quiz.correct} dari ${quiz.total} soal benar'),
               const SizedBox(height: 8),
               Text(pesan, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 16,
+                runSpacing: 4,
+                alignment: WrapAlignment.center,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.local_fire_department,
+                          size: 18, color: Colors.deepOrange),
+                      const SizedBox(width: 4),
+                      Text('Rentetan benar terpanjang: ${quiz.bestStreak}'),
+                    ],
+                  ),
+                  if (quiz.timeouts > 0)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.timer_off_outlined, size: 18),
+                        const SizedBox(width: 4),
+                        Text('Waktu habis: ${quiz.timeouts}'),
+                      ],
+                    ),
+                ],
+              ),
+              if (lencana.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final l in lencana)
+                      Chip(
+                        avatar: Icon(l.icon, size: 18, color: AppColors.tinta),
+                        label: Text(l.label,
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        backgroundColor: const Color(0xFFFFE8A3),
+                        side: BorderSide.none,
+                      ),
+                  ],
+                ),
+              ],
               if (saveError != null) ...[
                 const SizedBox(height: 16),
                 Text(saveError!,
