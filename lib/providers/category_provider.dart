@@ -12,21 +12,34 @@ class CategoryProvider extends ChangeNotifier {
   String? errorMessage;
 
   void listen() {
-    _sub?.cancel();
     isLoading = true;
     errorMessage = null;
     notifyListeners();
+    _subscribe();
+  }
+
+  /// Dipakai pull-to-refresh: tanpa menampilkan layar loading.
+  Future<void> refresh() {
+    final selesai = Completer<void>();
+    _subscribe(selesai);
+    return selesai.future.timeout(const Duration(seconds: 8), onTimeout: () {});
+  }
+
+  void _subscribe([Completer<void>? selesai]) {
+    _sub?.cancel();
     _sub = _service.categoriesStream().listen(
       (data) {
         items = data;
         isLoading = false;
         errorMessage = null;
         notifyListeners();
+        if (selesai != null && !selesai.isCompleted) selesai.complete();
       },
       onError: (e) {
         errorMessage = pesanFirestore(e);
         isLoading = false;
         notifyListeners();
+        if (selesai != null && !selesai.isCompleted) selesai.complete();
       },
     );
   }
