@@ -12,7 +12,11 @@ class QuizProvider extends ChangeNotifier {
   int currentIndex = 0;
   int? selected;
   bool answered = false;
+  bool timedOut = false;
   int correct = 0;
+  int streak = 0;
+  int bestStreak = 0;
+  int timeouts = 0;
 
   Question get current => questions[currentIndex];
   int get total => questions.length;
@@ -36,7 +40,11 @@ class QuizProvider extends ChangeNotifier {
     currentIndex = 0;
     selected = null;
     answered = false;
+    timedOut = false;
     correct = 0;
+    streak = 0;
+    bestStreak = 0;
+    timeouts = 0;
     notifyListeners();
   }
 
@@ -44,7 +52,25 @@ class QuizProvider extends ChangeNotifier {
     if (answered) return;
     selected = index;
     answered = true;
-    if (index == current.indexJawaban) correct++;
+    timedOut = false;
+    if (index == current.indexJawaban) {
+      correct++;
+      streak++;
+      if (streak > bestStreak) bestStreak = streak;
+    } else {
+      streak = 0;
+    }
+    notifyListeners();
+  }
+
+  /// Waktu habis: dihitung salah dan memutus rentetan benar.
+  void timeUp() {
+    if (answered) return;
+    selected = null;
+    answered = true;
+    timedOut = true;
+    timeouts++;
+    streak = 0;
     notifyListeners();
   }
 
@@ -53,6 +79,7 @@ class QuizProvider extends ChangeNotifier {
     currentIndex++;
     selected = null;
     answered = false;
+    timedOut = false;
     notifyListeners();
   }
 }

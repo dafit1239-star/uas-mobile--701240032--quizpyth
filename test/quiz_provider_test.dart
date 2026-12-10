@@ -87,5 +87,32 @@ void main() {
       final quiz = QuizProvider()..start(kategori, soal(10));
       expect(quiz.total, 10);
     });
+
+    test('streak bertambah saat benar beruntun dan reset saat salah', () {
+      final quiz = QuizProvider()..start(kategori, soal(5));
+      quiz.answer(0);
+      quiz.next();
+      quiz.answer(0);
+      quiz.next();
+      expect(quiz.streak, 2);
+      quiz.answer(1);
+      expect(quiz.streak, 0);
+      expect(quiz.bestStreak, 2);
+    });
+
+    test('waktu habis dihitung salah dan memutus streak', () {
+      final quiz = QuizProvider()..start(kategori, soal(3));
+      quiz.answer(0);
+      quiz.next();
+      quiz.timeUp();
+      expect(quiz.answered, true);
+      expect(quiz.timedOut, true);
+      expect(quiz.selected, isNull);
+      expect(quiz.correct, 1);
+      expect(quiz.streak, 0);
+      expect(quiz.timeouts, 1);
+      quiz.timeUp(); // dipanggil lagi tidak menambah hitungan
+      expect(quiz.timeouts, 1);
+    });
   });
 }
