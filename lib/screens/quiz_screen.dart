@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/score_record.dart';
 import '../providers/auth_provider.dart';
 import '../providers/quiz_provider.dart';
 import '../providers/score_provider.dart';
-import 'result_screen.dart';
 import '../theme/app_theme.dart';
 import '../widgets/question_image.dart';
-
+import 'result_screen.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -17,7 +18,63 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  static const int detikPerSoal = 20;
+
+  Timer? _timer;
+  int _sisa = detikPerSoal;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mulaiTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _mulaiTimer() {
+    _timer?.cancel();
+    _sisa = detikPerSoal;
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_sisa <= 1) {
+        t.cancel();
+        setState(() => _sisa = 0);
+        final quiz = context.read<QuizProvider>();
+        if (!quiz.answered) {
+          quiz.timeUp();
+          HapticFeedback.heavyImpact();
+        }
+        return;
+      }
+      setState(() => _sisa--);
+    });
+  }
+
+  void _jawab(int i) {
+    final quiz = context.read<QuizProvider>();
+    if (quiz.answered) return;
+    _timer?.cancel();
+    final benar = i == quiz.current.indexJawaban;
+    quiz.answer(i);
+    if (benar) {
+      HapticFeedback.lightImpact();
+    } else {
+      HapticFeedback.heavyImpact();
+    }
+  }
+
+  void _berikutnya() {
+    context.read<QuizProvider>().next();
+    _mulaiTimer();
+  }
 
   Future<bool> _konfirmasiKeluar() async {
     final hasil = await showDialog<bool>(
@@ -41,6 +98,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _selesai() async {
+    _timer?.cancel();
     final quiz = context.read<QuizProvider>();
     final auth = context.read<AuthProvider>();
     final scores = context.read<ScoreProvider>();
@@ -80,6 +138,51 @@ class _QuizScreenState extends State<QuizScreen> {
     return null;
   }
 
+  String _judulUmpanBalik(QuizProvider quiz) {
+    if (quiz.timedOut) return 'Waktu habis!';
+    return quiz.selected == quiz.current.indexJawaban
+        ? 'Benar!'
+        : 'Kurang tepat';
+  }
+
+  Widget _penghitungWaktu(QuizProvider quiz) {
+    final aktif = !quiz.answered;
+    final genting = aktif && _sisa <= 5;
+    final warna = genting
+        ? Theme.of(context).colorScheme.error
+        : (aktif ? AppColors.biru : Colors.grey);
+    return Row(
+      children: [
+        Icon(Icons.timer_outlined, size: 20, color: warna),
+        const SizedBox(width: 6),
+        Text(
+          '$_sisa detik',
+          style: TextStyle(fontWeight: FontWeight.w800, color: warna),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: LinearProgressIndicator(
+            value: _sisa / detikPerSoal,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+            color: warna,
+            backgroundColor: const Color(0xFFD7E6FF),
+          ),
+        ),
+        if (quiz.streak >= 2) ...[
+          const SizedBox(width: 12),
+          const Icon(Icons.local_fire_department,
+              size: 20, color: Colors.deepOrange),
+          Text(
+            '${quiz.streak}',
+            style: const TextStyle(
+                fontWeight: FontWeight.w800, color: Colors.deepOrange),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final quiz = context.watch<QuizProvider>();
@@ -100,9 +203,13 @@ class _QuizScreenState extends State<QuizScreen> {
           children: [
             LinearProgressIndicator(
               value: (quiz.currentIndex + 1) / quiz.total,
-              minHeight: 8, 
-              color: AppColors.kuning, 
+              minHeight: 8,
+              color: AppColors.kuning,
               backgroundColor: const Color(0xFFD7E6FF),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: _penghitungWaktu(quiz),
             ),
             Expanded(
               child: ListView(
@@ -110,20 +217,21 @@ class _QuizScreenState extends State<QuizScreen> {
                 children: [
                   Text(q.pertanyaan,
                       style: Theme.of(context).textTheme.titleLarge),
-                  if (q.gambarBase64 != null && q.gambarBase64!.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  if (q.gambarBase64 != null &&
+                      q.gambarBase64!.isNotEmpty) ...[
                     QuestionImage(base64: q.gambarBase64!),
                     const SizedBox(height: 16),
                   ],
-                  const SizedBox(height: 16),
                   for (var i = 0; i < q.opsi.length; i++)
                     Card(
                       color: _warna(quiz, i),
                       child: ListTile(
-                        leading:
-                            CircleAvatar(child: Text(String.fromCharCode(65 + i))),
+                        leading: CircleAvatar(
+                            child: Text(String.fromCharCode(65 + i))),
                         title: Text(q.opsi[i]),
                         trailing: _ikon(quiz, i),
-                        onTap: () => context.read<QuizProvider>().answer(i),
+                        onTap: () => _jawab(i),
                       ),
                     ),
                   if (quiz.answered) ...[
@@ -136,9 +244,7 @@ class _QuizScreenState extends State<QuizScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              quiz.selected == q.indexJawaban
-                                  ? 'Benar!'
-                                  : 'Kurang tepat',
+                              _judulUmpanBalik(quiz),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 4),
@@ -159,9 +265,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: FilledButton(
                     onPressed: (!quiz.answered || _saving)
                         ? null
-                        : (quiz.isLast
-                            ? _selesai
-                            : () => context.read<QuizProvider>().next()),
+                        : (quiz.isLast ? _selesai : _berikutnya),
                     child: _saving
                         ? const SizedBox(
                             height: 20,
