@@ -75,5 +75,17 @@ void main() {
       expect(quiz.answered, false);
       expect(quiz.total, 3);
     });
+
+    test('jumlah membatasi banyak soal yang dimainkan', () {
+      final quiz = QuizProvider()..start(kategori, soal(10), jumlah: 5);
+      expect(quiz.total, 5);
+      quiz.restart();
+      expect(quiz.total, 5);
+    });
+
+    test('tanpa jumlah memakai semua soal', () {
+      final quiz = QuizProvider()..start(kategori, soal(10));
+      expect(quiz.total, 10);
+    });
   });
 }
