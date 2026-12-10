@@ -97,4 +97,30 @@ class FirestoreService {
   }
 
   Future<void> addScore(ScoreRecord s) => _scores.add(s.toMap());
+    // ---------- Statistik ----------
+  /// Jumlah soal per kategori: {categoryId: jumlah}
+  Stream<Map<String, int>> questionCountsStream() {
+    return _qs.snapshots().map((snap) {
+      final m = <String, int>{};
+      for (final d in snap.docs) {
+        final id = (d.data()['categoryId'] as String?) ?? '';
+        m[id] = (m[id] ?? 0) + 1;
+      }
+      return m;
+    });
+  }
+
+  /// Skor terbaik milik satu pengguna per kategori: {categoryId: skor}
+  Stream<Map<String, int>> bestScoresStream(String uid) {
+    return _scores.where('uid', isEqualTo: uid).snapshots().map((snap) {
+      final m = <String, int>{};
+      for (final d in snap.docs) {
+        final data = d.data();
+        final id = (data['categoryId'] as String?) ?? '';
+        final skor = (data['skor'] as num?)?.toInt() ?? 0;
+        if (skor > (m[id] ?? -1)) m[id] = skor;
+      }
+      return m;
+    });
+  }
 }

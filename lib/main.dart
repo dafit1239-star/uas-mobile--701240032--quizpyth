@@ -10,6 +10,7 @@ import 'providers/question_provider.dart';
 import 'providers/quiz_provider.dart';
 import 'providers/score_provider.dart';
 import 'theme/app_theme.dart';
+import 'providers/stats_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => QuestionProvider()),
         ChangeNotifierProvider(create: (_) => QuizProvider()),
         ChangeNotifierProvider(create: (_) => ScoreProvider()),
+        ChangeNotifierProvider(create: (_) => StatsProvider()),
       ],
       child: const QuizPythApp(),
     ),
