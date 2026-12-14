@@ -8,6 +8,11 @@ import '../widgets/category_form_dialog.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/state_views.dart';
 import 'question_list_screen.dart';
+import '../providers/profile_provider.dart';
+import '../providers/report_provider.dart';
+import '../widgets/user_avatar.dart';
+import 'profile_screen.dart';
+import 'reports_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,11 +28,21 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      final profile = context.read<ProfileProvider>();
+      final reports = context.read<ReportProvider>();
       context.read<CategoryProvider>().listen();
-      final uid = context.read<AuthProvider>().user?.uid;
-      if (uid != null) context.read<StatsProvider>().listen(uid);
+      final uid = auth.user?.uid;
+      if (uid == null) return;
+      context.read<StatsProvider>().listen(uid);
+      await profile.loadSession(uid, nama: auth.displayName);
+      if (profile.isAdmin) {
+        reports.listen();
+      } else {
+        reports.stop();
+      }
     });
   }
 
@@ -82,6 +97,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final cat = context.watch<CategoryProvider>();
     final stats = context.watch<StatsProvider>();
     final uid = auth.user?.uid;
+    final isAdmin = context.watch<ProfileProvider>().isAdmin;
+    final nBaru = context.watch<ReportProvider>().baru;
 
     final q = _query.toLowerCase();
     final hasil = cat.items
@@ -201,6 +218,30 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text('Halo, ${auth.displayName}'),
         actions: [
+          if (isAdmin)
+            IconButton(
+              tooltip: 'Laporan konten',
+              icon: Badge(
+                isLabelVisible: nBaru > 0,
+                label: Text('$nBaru'),
+                child: const Icon(Icons.flag_outlined),
+              ),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ReportsScreen()),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Profil saya',
+            icon: UserAvatar(uid: uid ?? '', radius: 14),
+            onPressed: uid == null
+                ? null
+                : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ProfileScreen(uid: uid)),
+                    ),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Keluar',
