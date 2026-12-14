@@ -17,12 +17,16 @@ class AuthService {
       email: email,
       password: password,
     );
-    final user = cred.user!;
+    final user = cred.user!; // harus dideklarasikan dulu
     await user.updateDisplayName(nama);
     await _db.collection('users').doc(user.uid).set({
       'nama': nama,
       'email': email,
       'createdAt': FieldValue.serverTimestamp(),
+    });
+    await _db.collection('profiles').doc(user.uid).set({
+      'nama': nama,
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 

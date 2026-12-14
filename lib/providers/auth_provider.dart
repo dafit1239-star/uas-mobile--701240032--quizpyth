@@ -55,6 +55,20 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  /// Mengembalikan null jika sukses, atau pesan error.
+  Future<String?> updateName(String nama) async {
+    try {
+      final u = FirebaseAuth.instance.currentUser;
+      if (u == null) return 'Anda belum masuk.';
+      await u.updateDisplayName(nama);
+      await u.reload();
+      user = FirebaseAuth.instance.currentUser;
+      notifyListeners();
+      return null;
+    } catch (_) {
+      return 'Gagal memperbarui nama.';
+    }
+  }
   String _pesan(String code) {
     switch (code) {
       case 'invalid-credential':
