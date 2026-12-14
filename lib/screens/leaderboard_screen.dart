@@ -7,6 +7,8 @@ import '../providers/score_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/score_chart.dart';
 import '../widgets/state_views.dart';
+import '../widgets/user_avatar.dart';
+import 'profile_screen.dart';
 
 String _tanggal(DateTime d) {
   String dua(int n) => n.toString().padLeft(2, '0');
@@ -89,11 +91,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     ? Theme.of(context).colorScheme.primaryContainer
                     : null,
                 child: ListTile(
-                  leading: CircleAvatar(child: Text('${i + 1}')),
-                  title: Text(s.namaPemain),
+                  leading: UserAvatar(uid: s.uid, radius: 22),
+                  title: Text('${i + 1}. ${s.namaPemain}'),
                   subtitle: Text('${s.jumlahBenar}/${s.totalSoal} benar'),
                   trailing: Text('${s.skor}',
                       style: Theme.of(context).textTheme.titleLarge),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ProfileScreen(uid: s.uid)),
+                  ),
                 ),
               ),
             ),

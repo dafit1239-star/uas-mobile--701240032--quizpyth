@@ -9,6 +9,7 @@ import '../providers/score_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/question_image.dart';
 import 'result_screen.dart';
+import '../widgets/report_dialog.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -249,6 +250,20 @@ class _QuizScreenState extends State<QuizScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(q.pembahasan),
+                            if (q.createdBy !=
+                                context.read<AuthProvider>().user?.uid)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () => showReportDialog(
+                                    context,
+                                    question: q,
+                                    categoryName: quiz.category?.nama ?? '',
+                                  ),
+                                  icon: const Icon(Icons.flag_outlined, size: 18),
+                                  label: const Text('Laporkan soal'),
+                                ),
+                              ),
                           ],
                         ),
                       ),

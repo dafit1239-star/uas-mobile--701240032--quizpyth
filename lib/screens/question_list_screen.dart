@@ -11,6 +11,9 @@ import 'import_questions_screen.dart';
 import 'leaderboard_screen.dart';
 import 'question_form_screen.dart';
 import 'quiz_screen.dart';
+import '../widgets/report_dialog.dart';
+import '../widgets/user_avatar.dart';
+import 'profile_screen.dart';
 
 class QuestionListScreen extends StatefulWidget {
   final Category category;
@@ -32,6 +35,17 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
         context.read<QuestionProvider>().listen(widget.category.id);
       }
     });
+  }
+
+  void _bukaProfil(String uid) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ProfileScreen(uid: uid)),
+    );
+  }
+
+  void _lapor(Question q) {
+    showReportDialog(context, question: q, categoryName: widget.category.nama);
   }
 
   @override
@@ -207,28 +221,50 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
                       itemBuilder: (_, i) {
                         final s = hasil[i];
                         final nomor = qp.items.indexOf(s) + 1;
-                        final boleh = s.createdBy == uid || pemilikKategori;
-                        final huruf = String.fromCharCode(65 + s.indexJawaban);
+                        final milikSaya = s.createdBy == uid;
+                        final bolehHapus = milikSaya || pemilikKategori;
                         return Card(
                           child: ListTile(
                             leading: CircleAvatar(child: Text('$nomor')),
                             title: Text(s.pertanyaan,
                                 maxLines: 2, overflow: TextOverflow.ellipsis),
-                            subtitle:
-                                Text('Jawaban: $huruf. ${s.opsi[s.indexJawaban]}'),
-                            trailing: boleh
-                                ? PopupMenuButton<String>(
-                                    onSelected: (v) =>
-                                        v == 'ubah' ? _bukaForm(s) : _hapus(s),
-                                    itemBuilder: (_) => [
-                                      if (s.createdBy == uid)
-                                        const PopupMenuItem(
-                                            value: 'ubah', child: Text('Ubah')),
-                                      const PopupMenuItem(
-                                          value: 'hapus', child: Text('Hapus')),
-                                    ],
-                                  )
-                                : null,
+                            subtitle: Row(
+                              children: [
+                                Flexible(
+                                  child: UploaderLine(
+                                    uid: s.createdBy,
+                                    onTap: () => _bukaProfil(s.createdBy),
+                                  ),
+                                ),
+                                if (s.gambarBase64 != null &&
+                                    s.gambarBase64!.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.image_outlined, size: 16),
+                                ],
+                              ],
+                            ),
+                            trailing: PopupMenuButton<String>(
+                              onSelected: (v) {
+                                if (v == 'ubah') {
+                                  _bukaForm(s);
+                                } else if (v == 'hapus') {
+                                  _hapus(s);
+                                } else {
+                                  _lapor(s);
+                                }
+                              },
+                              itemBuilder: (_) => [
+                                if (milikSaya)
+                                  const PopupMenuItem(
+                                      value: 'ubah', child: Text('Ubah')),
+                                if (bolehHapus)
+                                  const PopupMenuItem(
+                                      value: 'hapus', child: Text('Hapus')),
+                                if (!milikSaya)
+                                  const PopupMenuItem(
+                                      value: 'lapor', child: Text('Laporkan')),
+                              ],
+                            ),
                           ),
                         );
                       },
