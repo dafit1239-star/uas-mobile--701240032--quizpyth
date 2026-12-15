@@ -13,6 +13,7 @@ import '../providers/report_provider.dart';
 import '../widgets/user_avatar.dart';
 import 'profile_screen.dart';
 import 'reports_screen.dart';
+import 'global_leaderboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -241,6 +242,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       MaterialPageRoute(
                           builder: (_) => ProfileScreen(uid: uid)),
                     ),
+          ),
+          IconButton(
+            tooltip: 'Peringkat umum',
+            icon: const Icon(Icons.emoji_events_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => const GlobalLeaderboardScreen()),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.logout),

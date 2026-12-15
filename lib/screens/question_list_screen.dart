@@ -14,6 +14,7 @@ import 'quiz_screen.dart';
 import '../widgets/report_dialog.dart';
 import '../widgets/user_avatar.dart';
 import 'profile_screen.dart';
+import 'question_ranking_screen.dart';
 
 class QuestionListScreen extends StatefulWidget {
   final Category category;
@@ -24,6 +25,12 @@ class QuestionListScreen extends StatefulWidget {
 }
 
 class _QuestionListScreenState extends State<QuestionListScreen> {
+  void _peringkat(Question q) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => QuestionRankingScreen(question: q)),
+    );
+  }
   final _searchC = TextEditingController();
   String _query = '';
 
@@ -249,11 +256,16 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
                                   _bukaForm(s);
                                 } else if (v == 'hapus') {
                                   _hapus(s);
+                                } else if (v == 'peringkat') {
+                                  _peringkat(s);
                                 } else {
                                   _lapor(s);
                                 }
                               },
                               itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                    value: 'peringkat',
+                                    child: Text('Peringkat soal')),
                                 if (milikSaya)
                                   const PopupMenuItem(
                                       value: 'ubah', child: Text('Ubah')),

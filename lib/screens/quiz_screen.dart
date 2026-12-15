@@ -10,6 +10,10 @@ import '../theme/app_theme.dart';
 import '../widgets/question_image.dart';
 import 'result_screen.dart';
 import '../widgets/report_dialog.dart';
+import '../providers/ranking_provider.dart';
+import '../services/sound_service.dart';
+import 'question_ranking_screen.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -24,6 +28,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Timer? _timer;
   int _sisa = detikPerSoal;
   bool _saving = false;
+  DateTime _mulai = DateTime.now();
 
   @override
   void initState() {
@@ -40,6 +45,7 @@ class _QuizScreenState extends State<QuizScreen> {
   void _mulaiTimer() {
     _timer?.cancel();
     _sisa = detikPerSoal;
+    _mulai = DateTime.now();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
         t.cancel();
@@ -50,8 +56,9 @@ class _QuizScreenState extends State<QuizScreen> {
         setState(() => _sisa = 0);
         final quiz = context.read<QuizProvider>();
         if (!quiz.answered) {
-          quiz.timeUp();
+          quiz.timeUp(waktuMs: detikPerSoal * 1000);
           HapticFeedback.heavyImpact();
+          SoundService.instance.salah();
         }
         return;
       }
@@ -63,12 +70,15 @@ class _QuizScreenState extends State<QuizScreen> {
     final quiz = context.read<QuizProvider>();
     if (quiz.answered) return;
     _timer?.cancel();
+    final waktu = DateTime.now().difference(_mulai).inMilliseconds;
     final benar = i == quiz.current.indexJawaban;
-    quiz.answer(i);
+    quiz.answer(i, waktuMs: waktu);
     if (benar) {
       HapticFeedback.lightImpact();
+      SoundService.instance.benar();
     } else {
       HapticFeedback.heavyImpact();
+      SoundService.instance.salah();
     }
   }
 
@@ -84,6 +94,16 @@ class _QuizScreenState extends State<QuizScreen> {
         title: const Text('Keluar dari kuis?'),
         content: const Text('Progres kuis ini tidak akan disimpan.'),
         actions: [
+            IconButton(
+              tooltip: SoundService.instance.enabled
+                  ? 'Matikan suara'
+                  : 'Nyalakan suara',
+              icon: Icon(SoundService.instance.enabled
+                  ? Icons.volume_up
+                  : Icons.volume_off),
+              onPressed: () => setState(() => SoundService.instance.enabled =
+                  !SoundService.instance.enabled),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Lanjut main'),
@@ -103,6 +123,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final quiz = context.read<QuizProvider>();
     final auth = context.read<AuthProvider>();
     final scores = context.read<ScoreProvider>();
+    final ranking = context.read<RankingProvider>();
     setState(() => _saving = true);
 
     final record = ScoreRecord(
@@ -116,6 +137,13 @@ class _QuizScreenState extends State<QuizScreen> {
       createdAt: DateTime.now(),
     );
     final err = await scores.add(record);
+        final errStat = await ranking.simpanJawaban(
+      uid: auth.user!.uid,
+      nama: auth.displayName,
+      categoryId: quiz.category!.id,
+      hasil: List.of(quiz.results),
+    );
+    if (errStat != null) debugPrint('Statistik jawaban: $errStat');
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
@@ -264,6 +292,20 @@ class _QuizScreenState extends State<QuizScreen> {
                                   label: const Text('Laporkan soal'),
                                 ),
                               ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        QuestionRankingScreen(question: q),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.leaderboard, size: 18),
+                                label: const Text('Peringkat soal ini'),
+                              ),
+                            ),
                           ],
                         ),
                       ),

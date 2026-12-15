@@ -114,5 +114,20 @@ void main() {
       quiz.timeUp(); // dipanggil lagi tidak menambah hitungan
       expect(quiz.timeouts, 1);
     });
+
+    test('hasil tiap soal dicatat termasuk waktu', () {
+      final quiz = QuizProvider()..start(kategori, soal(3));
+      quiz.answer(0, waktuMs: 1500);
+      quiz.next();
+      quiz.answer(1, waktuMs: 2500);
+      quiz.next();
+      quiz.timeUp(waktuMs: 20000);
+      expect(quiz.results.length, 3);
+      expect(quiz.results[0].benar, true);
+      expect(quiz.results[0].waktuMs, 1500);
+      expect(quiz.results[1].benar, false);
+      expect(quiz.results[2].benar, false);
+      expect(quiz.results[2].waktuMs, 20000);
+    });
   });
 }
