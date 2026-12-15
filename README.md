@@ -50,7 +50,7 @@ Konfigurasi Firebase (`google-services.json` dan `firebase_options.dart`) sudah
 disertakan. Keamanan data dijaga lewat Firestore Security Rules.
 
 ## Unduh
-https://github.com/dafit1239-star/uas-mobile--701240032--quizpyth/releases/download/v1.0.0/QuizPyth_701240032_v1.0.0.apk 
+https://github.com/dafit1239-star/uas-mobile-701240032-quizpyth/releases/download/v1.0.0/QuizPyth_701240032_v1.0.0.apk 
 Video: [tautan YouTube]
 
 ## Sumber
