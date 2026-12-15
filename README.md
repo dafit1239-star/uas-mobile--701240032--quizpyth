@@ -36,7 +36,7 @@ Belajar mandiri dan persiapan ujian sering kali terhambat karena bank soal latih
 | ![](screenshots/07_mulai-quiz.jpeg) |
 
 ## Teknologi
-- Flutter [versi], Dart [versi], Material 3
+- Flutter 3.24.0, Dart 3.5.0, Material 3
 - Paket: firebase_core, firebase_auth, cloud_firestore, provider, image_picker,
   flutter_launcher_icons
 - Backend: Firebase Authentication dan Cloud Firestore
