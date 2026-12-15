@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/category.dart';
 import '../models/question.dart';
 import '../models/score_record.dart';
+import '../models/answer_record.dart';
 
 String pesanFirestore(Object e) {
   if (e is FirebaseException) {
@@ -122,5 +123,60 @@ class FirestoreService {
       }
       return m;
     });
+  }
+
+    // ---------- Jawaban dan statistik pemain ----------
+  Future<void> saveAnswers({
+    required String uid,
+    required String nama,
+    required String categoryId,
+    required List<AnswerResult> results,
+  }) async {
+    if (results.isEmpty) return;
+    final batch = _db.batch();
+    final now = Timestamp.now();
+    var benar = 0;
+    for (final r in results) {
+      if (r.benar) benar++;
+      batch.set(_db.collection('answers').doc(), {
+        'questionId': r.questionId,
+        'categoryId': categoryId,
+        'uid': uid,
+        'namaPemain': nama,
+        'benar': r.benar,
+        'waktuMs': r.waktuMs,
+        'createdAt': now,
+      });
+    }
+    batch.set(
+      _db.collection('userStats').doc(uid),
+      {
+        'nama': nama,
+        'totalDijawab': FieldValue.increment(results.length),
+        'totalBenar': FieldValue.increment(benar),
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+    await batch.commit();
+  }
+
+  Stream<List<AnswerRecord>> answersStream(String questionId) {
+    return _db
+        .collection('answers')
+        .where('questionId', isEqualTo: questionId)
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((d) => AnswerRecord.fromMap(d.data(), d.id)).toList());
+  }
+
+  Stream<List<UserStat>> topPlayersStream() {
+    return _db
+        .collection('userStats')
+        .orderBy('totalDijawab', descending: true)
+        .limit(50)
+        .snapshots()
+        .map((snap) =>
+            snap.docs.map((d) => UserStat.fromMap(d.data(), d.id)).toList());
   }
 }
