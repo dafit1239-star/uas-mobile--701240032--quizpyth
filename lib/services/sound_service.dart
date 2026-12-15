@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 
 class SoundService {
   SoundService._();
@@ -6,19 +7,21 @@ class SoundService {
 
   final AudioPlayer _player = AudioPlayer();
 
-  /// Disimpan di memori: kembali menyala saat aplikasi dibuka ulang.
+  /// Diatur dari SettingsProvider. false = bisu.
   bool enabled = true;
 
-  Future<void> _putar(String berkas) async {
+  Future<void> play(String file) async {
     if (!enabled) return;
     try {
       await _player.stop();
-      await _player.play(AssetSource('sounds/$berkas'));
-    } catch (_) {
-      // suara hanya pemanis, kegagalan tidak boleh mengganggu kuis
+      await _player.play(AssetSource('sound/$file'));
+    } catch (e) {
+      debugPrint('Galat suara ($file): $e');
     }
   }
 
-  Future<void> benar() => _putar('benar.wav');
-  Future<void> salah() => _putar('salah.wav');
+  Future<void> playBenar() => play('benar.wav');
+  Future<void> playSalah() => play('salah.wav');
+  Future<void> playTimeout() => play('timeout.wav');
+  Future<void> playFinish() => play('finish.wav');
 }

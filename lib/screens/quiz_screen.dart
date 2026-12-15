@@ -14,6 +14,7 @@ import '../providers/ranking_provider.dart';
 import '../services/sound_service.dart';
 import 'question_ranking_screen.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
+import '../providers/settings_provider.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({super.key});
@@ -28,7 +29,6 @@ class _QuizScreenState extends State<QuizScreen> {
   Timer? _timer;
   int _sisa = detikPerSoal;
   bool _saving = false;
-  DateTime _mulai = DateTime.now();
 
   @override
   void initState() {
@@ -42,10 +42,15 @@ class _QuizScreenState extends State<QuizScreen> {
     super.dispose();
   }
 
+  /// Menyamakan status bisu dengan pilihan pengguna, lalu memutar suara.
+  void _bunyi(Future<void> Function() putar) {
+    SoundService.instance.enabled = context.read<SettingsProvider>().soundOn;
+    putar();
+  }
+
   void _mulaiTimer() {
     _timer?.cancel();
     _sisa = detikPerSoal;
-    _mulai = DateTime.now();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
         t.cancel();
@@ -58,7 +63,7 @@ class _QuizScreenState extends State<QuizScreen> {
         if (!quiz.answered) {
           quiz.timeUp(waktuMs: detikPerSoal * 1000);
           HapticFeedback.heavyImpact();
-          SoundService.instance.salah();
+          _bunyi(SoundService.instance.playTimeout);
         }
         return;
       }
@@ -70,15 +75,15 @@ class _QuizScreenState extends State<QuizScreen> {
     final quiz = context.read<QuizProvider>();
     if (quiz.answered) return;
     _timer?.cancel();
-    final waktu = DateTime.now().difference(_mulai).inMilliseconds;
     final benar = i == quiz.current.indexJawaban;
-    quiz.answer(i, waktuMs: waktu);
+    quiz.answer(i);
+    _bunyi(benar
+        ? SoundService.instance.playBenar
+        : SoundService.instance.playSalah);
     if (benar) {
       HapticFeedback.lightImpact();
-      SoundService.instance.benar();
     } else {
       HapticFeedback.heavyImpact();
-      SoundService.instance.salah();
     }
   }
 
@@ -94,16 +99,6 @@ class _QuizScreenState extends State<QuizScreen> {
         title: const Text('Keluar dari kuis?'),
         content: const Text('Progres kuis ini tidak akan disimpan.'),
         actions: [
-            IconButton(
-              tooltip: SoundService.instance.enabled
-                  ? 'Matikan suara'
-                  : 'Nyalakan suara',
-              icon: Icon(SoundService.instance.enabled
-                  ? Icons.volume_up
-                  : Icons.volume_off),
-              onPressed: () => setState(() => SoundService.instance.enabled =
-                  !SoundService.instance.enabled),
-            ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Lanjut main'),
@@ -117,7 +112,6 @@ class _QuizScreenState extends State<QuizScreen> {
     );
     return hasil ?? false;
   }
-
   Future<void> _selesai() async {
     _timer?.cancel();
     final quiz = context.read<QuizProvider>();
@@ -145,6 +139,7 @@ class _QuizScreenState extends State<QuizScreen> {
     );
     if (errStat != null) debugPrint('Statistik jawaban: $errStat');
     if (!mounted) return;
+    _bunyi(SoundService.instance.playFinish);
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => ResultScreen(saveError: err)),
@@ -216,6 +211,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     final quiz = context.watch<QuizProvider>();
     final q = quiz.current;
+    final soundOn = context.watch<SettingsProvider>().soundOn;
 
     return PopScope(
       canPop: false,
@@ -227,6 +223,13 @@ class _QuizScreenState extends State<QuizScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text('Soal ${quiz.currentIndex + 1} dari ${quiz.total}'),
+          actions: [
+            IconButton(
+              tooltip: soundOn ? 'Matikan suara' : 'Nyalakan suara',
+              icon: Icon(soundOn ? Icons.volume_up : Icons.volume_off),
+              onPressed: () => context.read<SettingsProvider>().toggleSound(),
+            ),
+          ],
         ),
         body: Column(
           children: [
